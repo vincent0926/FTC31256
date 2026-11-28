@@ -1,3 +1,76 @@
+# FTC 31256 機器人程式
+
+FTC 31256 隊 2026–2027 賽季（BIOBUZZ）的 TeamCode 專案，以 FTC SDK 為基礎，使用 **SolversLib（指令式架構）** 與 **Pedro Pathing**。
+
+核心目標：做出 **「移動中射擊」（Shoot-on-the-Move）**——機器人邊走邊自動瞄準、調整飛輪轉速與仰角並射擊。
+
+## 目前進度
+
+> 最後更新：2026-11-28
+
+### 已完成
+- 完成 **分層架構重構**，程式依職責拆成 `subsystem`、`command`、`superstructure`、`localization`、`shooting`、`util`，並整理到共用的 `Constants.java`。
+- `DriveSubsystem`：麥克納姆輪場地中心（field-centric）駕駛。
+- `FeederSubsystem`、`IntakeSubsystem`：吸球與送球。
+- 完成 SolversLib 遷移（原本使用 FTCLib），目前專案可正常編譯。
+- 完成設計文件與實作計畫，放在 `docs/superpowers/`：
+  - 設計規格：`specs/2026-11-28-layered-architecture-design.md`
+  - 實作計畫：`plans/2026-11-28-layered-architecture.md`
+
+### 進行中
+- `FlywheelSubsystem`：飛輪使用內建編碼器速度模式（VelocityControl），目標轉速以 RPS 為單位。
+
+### 已建立骨架、尚待實作
+| 模組 | 說明 |
+|---|---|
+| `HoodSubsystem` | 伺服馬達控制射球仰角 |
+| `TurretSubsystem` | 砲塔轉向，含角度限位 |
+| `VisionSubsystem` | 車身相機讀取 AprilTag |
+| `Superstructure` | 統一協調砲塔、仰角、飛輪的狀態機 |
+| `PoseEstimator` | 全場唯一的位置來源，融合 Pedro 里程計與視覺 |
+| `PoseHistory` / `PoseCorrector` / `VisionGate` | 位置歷史查詢（補償延遲）、修正量計算、AprilTag 量測過濾 |
+| `ShotTable` / `ShotSolver` | 依距離查表；移動中射擊用「虛擬目標點」迭代飛行時間求解 |
+| `AimCommand` / `ShootCommand` | 瞄準與射擊指令（射擊以 Superstructure 就緒為條件才送球） |
+
+## 未來計畫
+
+按順序進行，每一階段都能獨立上機測試：
+
+1. **補完子系統**：Flywheel → Hood → Turret → Vision，每完成一個就上機確認馬達名稱、方向與限位。
+2. **純邏輯類別加單元測試**：`ShotTable`、`AngleMath`、`ShotSolver`、`PoseHistory`、`PoseCorrector`、`VisionGate`，不依賴機器人即可用 JUnit 驗證。
+3. **定位系統**：設定 Pedro 的 localizer（兩輪里程計加 IMU），實作 `PoseEstimator`，再接上 AprilTag 修正。
+4. **Superstructure 整合**：串起瞄準、轉速、仰角，並加入「就緒」判斷。
+5. **移動中射擊上機調校**：量測不同距離的仰角、轉速與飛行時間，填入 `ShotTable`，逐步提高車速測試命中率。
+6. **自動階段（Autonomous）**：用 Pedro Pathing 路徑搭配自動射擊。
+7. **穩定性與備援**：相機斷線或看不到 AprilTag 時退回純里程計；Driver Station 加上 Telemetry 顯示射擊狀態。
+8. **賽前檢查表**：整理出隊員可照著做的上機前檢查與調參流程。
+
+## 專案結構
+
+```
+TeamCode/src/main/java/org/firstinspires/ftc/teamcode/
+├─ MecanumTeleOp.java      TeleOp 入口（只負責建立 RobotContainer）
+├─ RobotContainer.java     接線：subsystem、command、手把按鍵綁定
+├─ Constants.java          所有硬體名稱與調校數值
+├─ subsystem/              硬體子系統（Drive、Intake、Feeder、Flywheel、Hood、Turret、Vision）
+├─ command/                指令（Drive、Aim、Shoot）
+├─ superstructure/         Superstructure 與 Alliance
+├─ localization/           位置估測、延遲補償、視覺過濾
+├─ shooting/               查表與移動中射擊求解
+├─ pedro/                  Pedro Pathing 設定與調校工具
+└─ util/                   工具類別（LoopTimer）
+```
+
+## 開發注意事項
+- 單位：位置為英吋、角度為弧度（內部計算），Constants 內另有標註。
+- 位置資料只能從 `PoseEstimator` 取得，不要直接讀 Pedro Follower。
+- 主迴圈不使用 `sleep` 或阻塞等待。
+- 純邏輯類別不要 import FTC SDK，才能用 JUnit 在電腦上測試。
+
+---
+
+# 以下為 FTC SDK 原始說明
+
 ## NOTICE
 
 This repository contains the public FTC SDK for the BIOBUZZ (2026-2027) competition season.
