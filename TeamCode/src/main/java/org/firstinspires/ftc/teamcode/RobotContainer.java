@@ -14,7 +14,7 @@ import org.firstinspires.ftc.teamcode.localization.PoseEstimator;
 import org.firstinspires.ftc.teamcode.shooting.ShotSolver;
 import org.firstinspires.ftc.teamcode.shooting.ShotTable;
 import org.firstinspires.ftc.teamcode.subsystem.DriveSubsystem;
-import org.firstinspires.ftc.teamcode.subsystem.FeederSubsystem;
+import org.firstinspires.ftc.teamcode.subsystem.OrbitSubsystem;
 import org.firstinspires.ftc.teamcode.subsystem.FlywheelSubsystem;
 import org.firstinspires.ftc.teamcode.subsystem.HoodSubsystem;
 import org.firstinspires.ftc.teamcode.subsystem.IntakeSubsystem;
@@ -47,7 +47,7 @@ public class RobotContainer {
     public final PoseEstimator poseEstimator;
     public final DriveSubsystem drive;
     public final IntakeSubsystem intake;
-    public final FeederSubsystem feeder;
+    public final OrbitSubsystem feeder;
     public final TurretSubsystem turret;
     public final HoodSubsystem hood;
     public final FlywheelSubsystem flywheel;
@@ -63,7 +63,7 @@ public class RobotContainer {
 
         drive    = new DriveSubsystem(hardwareMap, telemetry);
         intake   = new IntakeSubsystem(hardwareMap, telemetry);
-        feeder   = new FeederSubsystem(hardwareMap, telemetry);
+        feeder   = new OrbitSubsystem(hardwareMap, telemetry);
         turret   = new TurretSubsystem(hardwareMap, telemetry);
         hood     = new HoodSubsystem(hardwareMap, telemetry);
         flywheel = new FlywheelSubsystem(hardwareMap, telemetry);
@@ -88,9 +88,9 @@ public class RobotContainer {
     private void configureDefaultCommands() {
         drive.setDefaultCommand(new DriveCommand(
                 drive,
-                () -> -driver.getLeftY(),
-                driver::getLeftX,
-                driver::getRightX));
+                driver::getLeftX,          // 平移 strafe
+                () -> -driver.getLeftY(),  // 前後 forward（搖桿往前是負值，所以加負號）
+                driver::getRightX));       // 旋轉 turn
     }
 
     private void configureButtonBindings() {

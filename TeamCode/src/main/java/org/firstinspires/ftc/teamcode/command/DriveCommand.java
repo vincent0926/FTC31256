@@ -1,30 +1,32 @@
 package org.firstinspires.ftc.teamcode.command;
 
 import com.seattlesolvers.solverslib.command.CommandBase;
+
 import org.firstinspires.ftc.teamcode.subsystem.DriveSubsystem;
+
 import java.util.function.DoubleSupplier;
 
 public class DriveCommand extends CommandBase {
 
     private final DriveSubsystem drive;
-    private final DoubleSupplier forward, strafe, turn;
+    private final DoubleSupplier strafe, forward, turn;
 
     public DriveCommand(DriveSubsystem drive,
-                        DoubleSupplier forward,
                         DoubleSupplier strafe,
+                        DoubleSupplier forward,
                         DoubleSupplier turn) {
         this.drive = drive;
-        this.forward = forward;
         this.strafe = strafe;
+        this.forward = forward;
         this.turn = turn;
+
         addRequirements(drive);
     }
 
+
     @Override
     public void execute() {
-        drive.drive(forward.getAsDouble(),
-                strafe.getAsDouble(),
-                turn.getAsDouble());
+        drive.drive(strafe.getAsDouble(), forward.getAsDouble(), turn.getAsDouble());
     }
 
     @Override

@@ -6,24 +6,27 @@ FTC 31256 隊 2026–2027 賽季（BIOBUZZ）的 TeamCode 專案，以 FTC SDK �
 
 ## 目前進度
 
-> 最後更新：2026-11-28
+> 最後更新：2026-11-29
 
 ### 已完成
 - 完成 **分層架構重構**，程式依職責拆成 `subsystem`、`command`、`superstructure`、`localization`、`shooting`、`util`，並整理到共用的 `Constants.java`。
-- `DriveSubsystem`：麥克納姆輪場地中心（field-centric）駕駛。
-- `FeederSubsystem`、`IntakeSubsystem`：吸球與送球。
+- `DriveSubsystem`：麥克納姆輪場地中心（field-centric）駕駛，`DriveCommand` 的平移、前後、旋轉軸已對應好。
+- `IntakeSubsystem`：吸球（in / out / stop）。
+- `OrbitSubsystem`（原 `FeederSubsystem`，已改名）：送球馬達，`ShootCommand` 就緒時送球。
+- `FlywheelSubsystem`：飛輪使用內建編碼器速度模式，可設定目標轉速（RPS）、讀取目前轉速並判斷是否到速。
+- `HoodSubsystem`：伺服控制射球仰角（0～180 度），以送出指令後等待 300 ms 判斷到位。
 - 完成 SolversLib 遷移（原本使用 FTCLib），目前專案可正常編譯。
 - 完成設計文件與實作計畫，放在 `docs/superpowers/`：
   - 設計規格：`specs/2026-11-28-layered-architecture-design.md`
   - 實作計畫：`plans/2026-11-28-layered-architecture.md`
 
 ### 進行中
-- `FlywheelSubsystem`：飛輪使用內建編碼器速度模式（VelocityControl），目標轉速以 RPS 為單位。
+- 將 Flywheel、Hood、Orbit 中寫死的硬體名稱與數值（如 `shooterMotor`、`hoodServo`、300 ms、28 ticks/圈）整理進 `Constants`。
+- 以上子系統尚未上機驗證，馬達名稱、方向與轉速需在機器人上確認。
 
 ### 已建立骨架、尚待實作
 | 模組 | 說明 |
 |---|---|
-| `HoodSubsystem` | 伺服馬達控制射球仰角 |
 | `TurretSubsystem` | 砲塔轉向，含角度限位 |
 | `VisionSubsystem` | 車身相機讀取 AprilTag |
 | `Superstructure` | 統一協調砲塔、仰角、飛輪的狀態機 |
@@ -36,7 +39,7 @@ FTC 31256 隊 2026–2027 賽季（BIOBUZZ）的 TeamCode 專案，以 FTC SDK �
 
 按順序進行，每一階段都能獨立上機測試：
 
-1. **補完子系統**：Flywheel → Hood → Turret → Vision，每完成一個就上機確認馬達名稱、方向與限位。
+1. **補完子系統**：Flywheel、Hood 上機驗證後，接著做 Turret → Vision，每完成一個就上機確認馬達名稱、方向與限位。
 2. **純邏輯類別加單元測試**：`ShotTable`、`AngleMath`、`ShotSolver`、`PoseHistory`、`PoseCorrector`、`VisionGate`，不依賴機器人即可用 JUnit 驗證。
 3. **定位系統**：設定 Pedro 的 localizer（兩輪里程計加 IMU），實作 `PoseEstimator`，再接上 AprilTag 修正。
 4. **Superstructure 整合**：串起瞄準、轉速、仰角，並加入「就緒」判斷。
@@ -52,7 +55,7 @@ TeamCode/src/main/java/org/firstinspires/ftc/teamcode/
 ├─ MecanumTeleOp.java      TeleOp 入口（只負責建立 RobotContainer）
 ├─ RobotContainer.java     接線：subsystem、command、手把按鍵綁定
 ├─ Constants.java          所有硬體名稱與調校數值
-├─ subsystem/              硬體子系統（Drive、Intake、Feeder、Flywheel、Hood、Turret、Vision）
+├─ subsystem/              硬體子系統（Drive、Intake、Orbit、Flywheel、Hood、Turret、Vision）
 ├─ command/                指令（Drive、Aim、Shoot）
 ├─ superstructure/         Superstructure 與 Alliance
 ├─ localization/           位置估測、延遲補償、視覺過濾

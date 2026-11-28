@@ -7,23 +7,23 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.Constants;
 
 /** 送球：把球推進飛輪。發射時機由 ShootCommand 決定 */
-public class FeederSubsystem extends SubsystemBase {
+public class OrbitSubsystem extends SubsystemBase {
 
     private final Motor motor;
     private final Telemetry telemetry;
 
-    public FeederSubsystem(HardwareMap hardwareMap, Telemetry telemetry) {
+    public OrbitSubsystem(HardwareMap hardwareMap, Telemetry telemetry) {
         this.telemetry = telemetry;
 
         motor = new Motor(hardwareMap, Constants.Feeder.MOTOR);
         motor.setInverted(Constants.Feeder.INVERTED);
         motor.setRunMode(Motor.RunMode.RawPower);
         // 停止時煞住，避免球自己滑進飛輪
-        motor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.BRAKE);
+        motor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
     }
 
-    public void feed() {
-        motor.set(Constants.Feeder.FEED_POWER);
+    public void in() {
+        motor.set(0.5);
     }
 
     public void stop() {
