@@ -16,13 +16,52 @@ import org.firstinspires.ftc.teamcode.localization.Pose2d;
  */
 public class ShotSolver {
 
+    private final ShotTable table;   // 距離 → 仰角、轉速、飛行時間
+    private final int iterations;    // 虛擬目標迭代次數（3 次通常就收斂）
+
     public ShotSolver(ShotTable table, int iterations) {
-        // TODO
+        this.table = table;
+        this.iterations = iterations;
     }
 
+    /**
+     * @param robot          機器人位姿（Pedro 座標，英吋、弧度）
+     * @param vxInPerSec     場地座標 X 方向速度（不是車子前後）
+     * @param vyInPerSec     場地座標 Y 方向速度（不是車子左右）
+     * @param omegaRadPerSec 底盤角速度，逆時針為正
+     * @param goalX          球門 X（英吋）
+     * @param goalY          球門 Y（英吋）
+     */
     public ShotSolution solve(Pose2d robot, double vxInPerSec, double vyInPerSec,
                               double omegaRadPerSec, double goalX, double goalY) {
-        // TODO
-        return new ShotSolution(0, 0, 0, 0, 0, 0);
+        // 1. 先直接瞄真實球門，查出第一個飛行時間，迴圈才有值可以用
+        double aimX = goalX;
+        double aimY = goalY;
+        ShotParams p = table.lookup(Math.hypot(aimX - robot.x, aimY - robot.y));
+
+        // 2. 迭代修正成虛擬球門：球出手後會被底盤速度帶走「速度 × 飛行時間」，
+        //    所以往反方向扣掉。每次都從真實球門扣（不是從上一次的 aim 扣），
+        //    只是用更準的飛行時間重算。靜止時速度為 0，aim 永遠等於真實球門。
+        for (int i = 0; i < iterations; i++) {
+            aimX = goalX - vxInPerSec * p.timeOfFlightSec;
+            aimY = goalY - vyInPerSec * p.timeOfFlightSec;
+            p = table.lookup(Math.hypot(aimX - robot.x, aimY - robot.y));   // 新距離 → 新飛行時間
+        }
+
+        // 3. 機器人到最終虛擬球門的差距
+        double dx = aimX - robot.x;
+        double dy = aimY - robot.y;
+        double distance = Math.hypot(dx, dy);
+
+        // 4. 砲台角度：場地上的球門方向 − 車頭方向 = 相對車頭的角度；
+        //    normalize 讓跨越 ±180° 時走最短的一邊（atan2(0, 0) = 0，站在球門上也不會 NaN）
+        double turretAngle = AngleMath.normalize(Math.atan2(dy, dx) - robot.heading);
+
+        // 5. 前饋：車身逆時針轉，砲台相對車身要順時針轉同樣速度，才能一直指著球門
+        double feedforward = -omegaRadPerSec;
+
+        // 順序照 ShotSolution 建構子：角度、前饋、仰角、轉速、距離、飛行時間（全是 double，放錯不會報錯）
+        return new ShotSolution(turretAngle, feedforward,
+                p.hoodDeg, p.rps, distance, p.timeOfFlightSec);
     }
 }

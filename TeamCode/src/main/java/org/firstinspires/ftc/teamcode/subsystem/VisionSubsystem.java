@@ -78,8 +78,8 @@ public class VisionSubsystem extends SubsystemBase implements PoseEstimator.Visi
                 && result.getStaleness() <= 100) {
             Pose3D botpose = result.getBotpose();
             long stamp = result.getControlHubTimeStampNanos();
-            telemetry.addData("LL x", botpose.getPosition().x);
-            telemetry.addData("LL y", botpose.getPosition().y);
+            telemetry.addData("LL x (m)", botpose.getPosition().x);
+            telemetry.addData("LL y (m)", botpose.getPosition().y);
             if (stamp != lastStampNanos) {
                 latest = result;
                 lastStampNanos = stamp;
