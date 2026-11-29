@@ -28,7 +28,7 @@ FTC 31256 隊 2026–2027 賽季（BIOBUZZ）的 TeamCode 專案，以 FTC SDK �
 | 模組 | 說明 |
 |---|---|
 | `TurretSubsystem` | 砲塔轉向，含角度限位 |
-| `VisionSubsystem` | 改用 **Limelight 3A**（硬體名稱 `limelight-ftc`）讀取 AprilTag；已能讀到 botpose 並顯示在 Telemetry，`pollLatest()` 轉成 `VisionMeasurement` 與 `setEnabled` 尚未完成 |
+| `VisionSubsystem` | 使用 **Limelight 3A**（硬體名稱 `limelight-ftc`）讀取 AprilTag；`pollLatest()` 已能轉成 `VisionMeasurement`（換算成英吋與弧度、扣除延遲、同一影格不重複回傳），`setEnabled()` 可開關相機。**尚待處理**：Limelight 座標系轉成 Pedro 座標系 |
 | `Superstructure` | 統一協調砲塔、仰角、飛輪的狀態機 |
 | `PoseEstimator` | 全場唯一的位置來源，融合 Pedro 里程計與視覺 |
 | `PoseHistory` / `PoseCorrector` / `VisionGate` | 位置歷史查詢（補償延遲）、修正量計算、AprilTag 量測過濾 |
