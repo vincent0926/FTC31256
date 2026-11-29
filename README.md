@@ -6,7 +6,7 @@ FTC 31256 隊 2026–2027 賽季（BIOBUZZ）的 TeamCode 專案，以 FTC SDK �
 
 ## 目前進度
 
-> 最後更新：2026-11-29（Vision 改用 Limelight 3A）
+> 最後更新：2026-11-29（Vision 已可輸出量測）
 
 ### 已完成
 - 完成 **分層架構重構**，程式依職責拆成 `subsystem`、`command`、`superstructure`、`localization`、`shooting`、`util`，並整理到共用的 `Constants.java`。
@@ -39,7 +39,7 @@ FTC 31256 隊 2026–2027 賽季（BIOBUZZ）的 TeamCode 專案，以 FTC SDK �
 
 按順序進行，每一階段都能獨立上機測試：
 
-1. **補完子系統**：Flywheel、Hood 上機驗證後，接著做 Turret、完成 Vision（`pollLatest()`、座標轉換與 `VisionGate` 過濾），每完成一個就上機確認馬達名稱、方向與限位。
+1. **補完子系統**：Flywheel、Hood 上機驗證後，接著做 Turret，並完成 Vision 的座標系轉換與 `VisionGate` 過濾，每完成一個就上機確認馬達名稱、方向與限位。
 2. **純邏輯類別加單元測試**：`ShotTable`、`AngleMath`、`ShotSolver`、`PoseHistory`、`PoseCorrector`、`VisionGate`，不依賴機器人即可用 JUnit 驗證。
 3. **定位系統**：設定 Pedro 的 localizer（兩輪里程計加 IMU），實作 `PoseEstimator`，再接上 AprilTag 修正。
 4. **Superstructure 整合**：串起瞄準、轉速、仰角，並加入「就緒」判斷。

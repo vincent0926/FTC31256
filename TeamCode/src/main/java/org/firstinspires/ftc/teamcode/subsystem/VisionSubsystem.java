@@ -6,16 +6,13 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
+import org.firstinspires.ftc.teamcode.localization.Pose2d;
 import org.firstinspires.ftc.teamcode.localization.PoseEstimator;
 import org.firstinspires.ftc.teamcode.localization.VisionMeasurement;
 
-/**
- * AprilTag 視覺（一顆固定在底盤的鏡頭）。
- * 原則：periodic() 只讀「最新已算好的結果」，絕對不等待影像處理。
- * 建議設定：640x480 以下、MJPEG、關閉 LiveView（比賽時）。
- * 輸出的位姿要先轉成 Pedro 座標；沒有偵測或鏡頭出問題時回傳「無量測」，不丟例外。
- */
 public class VisionSubsystem extends SubsystemBase implements PoseEstimator.VisionSource {
 
     private final Telemetry telemetry;
@@ -34,27 +31,51 @@ public class VisionSubsystem extends SubsystemBase implements PoseEstimator.Visi
     /**
      * 啟用／停用鏡頭處理（保留彈性：loop time 太高時可關掉）
      */
-    public void setEnabled(boolean enabled) { /* TODO */ }
+    public void setEnabled(boolean enabled) {
+        if (enabled) {
+            limelight.start();
+        } else {
+            limelight.pause();
+            latest = null;
+        }
+    }
 
     public boolean isEnabled() {
-        return false;
-    }   // TODO
+        return limelight.isRunning();
+    }
 
     /**
      * 回傳最新一筆量測並清空；沒有新量測回傳 null；同一影格不重複回傳
      */
     @Override
     public VisionMeasurement pollLatest() {
-        // TODO
-        return null;
+        if (latest == null) return null;        // 沒有新結果
+
+        LLResult r = latest;
+        latest = null;                          // 取走就清空，同一影格不會回傳兩次
+
+        Pose3D p = r.getBotpose();
+        double x = p.getPosition().toUnit(DistanceUnit.INCH).x;
+        double y = p.getPosition().toUnit(DistanceUnit.INCH).y;
+        double yaw = p.getOrientation().getYaw(AngleUnit.RADIANS);
+
+        long frameNanos = System.nanoTime()
+                - (long) ((r.getStaleness() + r.getCaptureLatency() + r.getTargetingLatency()) * 1e6);
+
+        return new VisionMeasurement(new Pose2d(x, y, yaw), frameNanos,
+                r.getBotposeTagCount(), DistanceUnit.METER.toInches(r.getBotposeAvgDist()));
     }
 
     @Override
     public void periodic() {
 
+        if (!isEnabled()) return;
+
         LLResult result = limelight.getLatestResult();
 
-        if (result != null && result.isValid()) {
+        if (result != null && result.isValid()
+                && result.getBotposeTagCount() > 0
+                && result.getStaleness() <= 100) {
             Pose3D botpose = result.getBotpose();
             long stamp = result.getControlHubTimeStampNanos();
             telemetry.addData("LL x", botpose.getPosition().x);
