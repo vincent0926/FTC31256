@@ -1,5 +1,7 @@
 # FTC 31256 機器人程式
 
+## 歡迎大家參考
+
 FTC 31256 隊 2026–2027 賽季（BIOBUZZ）的 TeamCode 專案，以 FTC SDK 為基礎，使用 **SolversLib（指令式架構）** 與 **Pedro Pathing**。
 
 核心目標：做出 **「移動中射擊」（Shoot-on-the-Move）**——機器人邊走邊自動瞄準、調整飛輪轉速與仰角並射擊。
