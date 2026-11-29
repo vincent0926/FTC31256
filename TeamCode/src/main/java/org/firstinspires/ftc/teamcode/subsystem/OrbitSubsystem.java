@@ -18,7 +18,7 @@ public class OrbitSubsystem extends SubsystemBase {
         motor = new Motor(hardwareMap, Constants.Orbit.MOTOR);
         motor.setInverted(Constants.Orbit.INVERTED);
         motor.setRunMode(Motor.RunMode.RawPower);
-        // 停止時煞住，避免球自己滑進飛輪
+        // 停止時放鬆（FLOAT）。如果球會自己滑進飛輪，改成 BRAKE
         motor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
     }
 

@@ -8,7 +8,9 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.Constants;
 
 /**
- * 仰角（伺服，角度為單位，0～180 度）。伺服沒有回授，到位判斷靠等待時間
+ * 仰角（伺服，單位：度）。目標夾在 Constants.Hood.MIN_DEG～MAX_DEG，伺服位置 = 角度 / RANGE_DEG。
+ * 伺服沒有回授：角度變動超過 CHANGE_THRESHOLD_DEG 才重送指令並重新計時，經過 SETTLE_MS 視為到位。
+ * 開機時轉到 START_DEG，並重新計時，所以開機後 SETTLE_MS 內 atTarget() 為 false。
  */
 public class HoodSubsystem extends SubsystemBase {
 

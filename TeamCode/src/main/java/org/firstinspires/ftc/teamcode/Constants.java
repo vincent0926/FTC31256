@@ -124,5 +124,8 @@ public final class Constants {
         public static final double BLUE_GOAL_X = 0, BLUE_GOAL_Y = 0;
 
         public static final double START_X = 72, START_Y = 72, START_HEADING = 0;
+
+        /** FTC 座標轉 Pedro 座標要轉的角度，只可能是 0／90／180／270，需上機用位移方向決定 */
+        public static final double FTC_TO_PEDRO_ROT_DEG = 0;
     }
 }

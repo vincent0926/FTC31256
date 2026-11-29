@@ -8,7 +8,10 @@ import com.seattlesolvers.solverslib.command.SubsystemBase;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.Constants;
 
-
+/**
+ * 飛輪。用 DcMotorEx 內建速度模式（RUN_USING_ENCODER），單位 RPS（每秒圈數，以編碼器所在軸計）。
+ * 目標 > 0 且實際轉速與目標差在 RPS_TOLERANCE 內才算達速；stop() 直接斷電，停止時放鬆（FLOAT）。
+ */
 public class FlywheelSubsystem extends SubsystemBase {
 
     private final DcMotorEx dcMotorEx;

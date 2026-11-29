@@ -13,7 +13,8 @@ import org.firstinspires.ftc.teamcode.subsystem.TurretSubsystem;
 
 /**
  * 唯一同時指揮砲台、仰角、飛輪的地方。
- * AIMING 時：用 PoseEstimator 的位姿與速度呼叫 ShotSolver，再下達目標給三個 subsystem。
+ * IDLE 時：飛輪停、砲台回正中間（0 rad）。
+ * AIMING 時：依聯盟選 Constants.Field 的球門座標，用 PoseEstimator 的位姿與速度呼叫 ShotSolver，再下達目標給三個 subsystem。
  * 其他程式（Command）只透過這個類別下指令。
  */
 public class Superstructure extends SubsystemBase {
@@ -62,7 +63,7 @@ public class Superstructure extends SubsystemBase {
 
     /**
      * AIMING 中，旋轉、仰角、飛輪都到位、目標在砲台限位內，才為 true。
-     * 若 Constants.Shooter.BLOCK_ON_STALE_POSE 為 true，位姿太久沒修正也要擋。
+     * Constants.Shooter.BLOCK_ON_STALE_POSE（位姿太久沒被視覺修正就擋）還沒實作，M5 視覺時再加。
      */
     public boolean readyToShoot() {
         return state == State.AIMING

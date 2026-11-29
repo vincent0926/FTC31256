@@ -14,6 +14,12 @@ import org.firstinspires.ftc.teamcode.localization.Pose2d;
 import org.firstinspires.ftc.teamcode.localization.PoseEstimator;
 import org.firstinspires.ftc.teamcode.localization.VisionMeasurement;
 
+/**
+ * Limelight 3A AprilTag 定位（MegaTag botpose）。periodic() 只讀最新結果、不等待。
+ * 收的條件：結果有效、至少看到 1 個 tag、延遲 ≤ Constants.Vision.MAX_STALENESS_MS；
+ * 用 Control Hub 時間戳去重，同一影格只存一次。PoseEstimator 用 pollLatest() 取走。
+ * 注意：pollLatest() 的位置還是 FTC／Limelight 座標，尚未經過 FieldTransform 轉成 Pedro 座標。
+ */
 public class VisionSubsystem extends SubsystemBase implements PoseEstimator.VisionSource {
 
     private final Telemetry telemetry;

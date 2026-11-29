@@ -31,7 +31,7 @@ import org.firstinspires.ftc.teamcode.superstructure.Superstructure;
  * 駕駛（gamepad1）
  *   左搖桿        前後、平移
  *   右搖桿 X      旋轉
- *   Start        朝向歸零（目前車頭方向 = 場地前方）
+ *   Start        目前車頭方向設為駕駛的前方（只記偏移量，不重設 IMU）
  *   右肩鍵（按住） 慢速模式
  *   左肩鍵（按住） 吸取
  *   B（按住）     吸取反轉吐球
@@ -56,9 +56,19 @@ public class RobotContainer {
     private final GamepadEx driver;
     private final GamepadEx operator;
 
+    /** TeleOp 用：綁定搖桿預設指令與按鍵 */
     public RobotContainer(HardwareMap hardwareMap, Telemetry telemetry,
                           Gamepad gamepad1, Gamepad gamepad2) {
-        vision        = new VisionSubsystem(hardwareMap, telemetry);
+        this(hardwareMap, telemetry, gamepad1, gamepad2, true);
+    }
+
+    /**
+     * @param bindControls false = 自動路線用：不綁搖桿預設指令、不綁按鍵，
+     *                     底盤只聽 FollowPathCommand，避免手把誤觸或 manual(0,0,0) 蓋掉路徑
+     */
+    public RobotContainer(HardwareMap hardwareMap, Telemetry telemetry,
+                          Gamepad gamepad1, Gamepad gamepad2, boolean bindControls) {
+        vision       = new VisionSubsystem(hardwareMap, telemetry);
         poseEstimator = new PoseEstimator(hardwareMap, telemetry, vision);
 
         drive    = new DriveSubsystem(poseEstimator, telemetry);   // 透過 Pedro Follower 開車
@@ -81,8 +91,10 @@ public class RobotContainer {
         driver   = new GamepadEx(gamepad1);
         operator = new GamepadEx(gamepad2);
 
-        configureDefaultCommands();
-        configureButtonBindings();
+        if (bindControls) {
+            configureDefaultCommands();
+            configureButtonBindings();
+        }
     }
 
     private void configureDefaultCommands() {

@@ -4,7 +4,9 @@ import com.seattlesolvers.solverslib.util.InterpLUT;
 
 /**
  * 距離 → 仰角、轉速、飛行時間 的查表（純 Java）。
- * 線性插值；超出範圍夾在端點；資料不合法（長度不同、少於 2 筆、距離未遞增）丟 IllegalArgumentException。
+ * 用 SolversLib InterpLUT（單調三次樣條插值，點與點之間走平滑曲線，不會凸出兩端）。
+ * 超出範圍夾在端點；少於 2 筆、距離沒有嚴格遞增時，createLUT() 丟 IllegalArgumentException。
+ * 四個陣列長度沒有另外檢查：仰角、轉速、飛行時間比距離短會丟 ArrayIndexOutOfBoundsException，比較長的部分會被忽略。
  */
 public class ShotTable {
 

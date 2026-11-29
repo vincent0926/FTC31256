@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.shooting.AngleMath;
 
 /**
  * 全機器人唯一的位姿來源：Pedro 里程計 ＋ AprilTag 修正。
- * 其他程式不直接碰 Follower 或 Vision，只讀這個類別。
+ * 其他程式讀位姿只透過這個類別；只有 DriveSubsystem（manual）和自動路線（follow）會用 getFollower() 下指令。
  *
  * 規則：
  *  - follower 只在這裡的 periodic() 更新一次
@@ -34,7 +34,7 @@ public class PoseEstimator extends SubsystemBase {
 
     private final Telemetry telemetry;
     private final VisionSource vision;
-    private final Follower follower;   // Pedro Constants.create() 還沒寫好前會是 null
+    private final Follower follower;   // 由 pedro.Constants.create() 建立；理論上不會是 null，保留檢查以防萬一
     private final PoseHistory history = new PoseHistory(Constants.Vision.HISTORY_CAPACITY);
     private final VisionGate gate = new VisionGate(
             Constants.Vision.MAX_SPEED_IN_S,
