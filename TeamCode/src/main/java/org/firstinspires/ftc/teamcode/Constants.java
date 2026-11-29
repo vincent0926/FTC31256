@@ -109,7 +109,6 @@ public final class Constants {
         public static final double MAX_SPEED_IN_S       = 20;
         public static final double MAX_OMEGA_RAD_S      = 1.0;
         public static final int    MIN_TAGS             = 1;
-        public static final double MIN_DECISION_MARGIN  = 30;
         public static final double MAX_DISTANCE_IN      = 100;
 
         // 修正增益（航向比位置低），需實測

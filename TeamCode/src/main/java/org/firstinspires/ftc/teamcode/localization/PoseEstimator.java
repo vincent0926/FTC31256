@@ -30,7 +30,6 @@ public class PoseEstimator extends SubsystemBase {
             Constants.Vision.MAX_SPEED_IN_S,
             Constants.Vision.MAX_OMEGA_RAD_S,
             Constants.Vision.MIN_TAGS,
-            Constants.Vision.MIN_DECISION_MARGIN,
             Constants.Vision.MAX_DISTANCE_IN);
 
     private Pose2d pose = new Pose2d(
