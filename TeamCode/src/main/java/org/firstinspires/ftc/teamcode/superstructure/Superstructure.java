@@ -1,8 +1,11 @@
 package org.firstinspires.ftc.teamcode.superstructure;
 
 import com.seattlesolvers.solverslib.command.SubsystemBase;
+
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.teamcode.Constants;
 import org.firstinspires.ftc.teamcode.localization.PoseEstimator;
+import org.firstinspires.ftc.teamcode.shooting.ShotSolution;
 import org.firstinspires.ftc.teamcode.shooting.ShotSolver;
 import org.firstinspires.ftc.teamcode.subsystem.FlywheelSubsystem;
 import org.firstinspires.ftc.teamcode.subsystem.HoodSubsystem;
@@ -15,7 +18,7 @@ import org.firstinspires.ftc.teamcode.subsystem.TurretSubsystem;
  */
 public class Superstructure extends SubsystemBase {
 
-    public enum State { IDLE, AIMING }
+    public enum State {IDLE, AIMING}
 
     private final Telemetry telemetry;
     private final PoseEstimator poseEstimator;
@@ -26,6 +29,9 @@ public class Superstructure extends SubsystemBase {
 
     private State state = State.IDLE;
     private Alliance alliance = Alliance.RED;
+
+
+    private boolean targetReachable = false;
 
     public Superstructure(PoseEstimator poseEstimator, ShotSolver solver,
                           TurretSubsystem turret, HoodSubsystem hood,
@@ -38,23 +44,59 @@ public class Superstructure extends SubsystemBase {
         this.telemetry = telemetry;
     }
 
-    public void setState(State state) { this.state = state; }
-    public State getState() { return state; }
+    public void setState(State state) {
+        this.state = state;
+    }
 
-    public void setAlliance(Alliance alliance) { this.alliance = alliance; }
-    public Alliance getAlliance() { return alliance; }
+    public State getState() {
+        return state;
+    }
+
+    public void setAlliance(Alliance alliance) {
+        this.alliance = alliance;
+    }
+
+    public Alliance getAlliance() {
+        return alliance;
+    }
 
     /**
      * AIMING 中，旋轉、仰角、飛輪都到位、目標在砲台限位內，才為 true。
      * 若 Constants.Shooter.BLOCK_ON_STALE_POSE 為 true，位姿太久沒修正也要擋。
      */
     public boolean readyToShoot() {
-        // TODO
-        return false;
+        return state == State.AIMING
+                && targetReachable
+                && turret.atTarget()
+                && hood.atTarget()
+                && flywheel.atSpeed();
     }
 
     @Override
     public void periodic() {
-        // TODO: IDLE 不動作；AIMING 依 alliance 選目標座標 → solver.solve → 下達三個目標
+        if (state == State.IDLE) {
+            flywheel.stop();
+            turret.setTargetRad(0, 0);
+            targetReachable = false;
+            return;
+        }
+
+        double goalX = (alliance == Alliance.RED) ? Constants.Field.RED_GOAL_X : Constants.Field.BLUE_GOAL_X;
+        double goalY = (alliance == Alliance.RED) ? Constants.Field.RED_GOAL_Y : Constants.Field.BLUE_GOAL_Y;
+
+        ShotSolution s = solver.solve(
+                poseEstimator.getPose(),
+                poseEstimator.getVxInPerSec(),
+                poseEstimator.getVyInPerSec(),
+                poseEstimator.getOmegaRadPerSec(),
+                goalX, goalY);
+
+        targetReachable = turret.isTargetReachable(s.turretAngleRad);
+        turret.setTargetRad(s.turretAngleRad, s.turretFeedforwardRadPerSec);
+        hood.setAngleDeg(s.hoodDeg);
+        flywheel.setTargetRps(s.rps);
+
+        telemetry.addData("aim dist in", s.distanceIn);
+        telemetry.addData("aim reachable", targetReachable);
     }
 }

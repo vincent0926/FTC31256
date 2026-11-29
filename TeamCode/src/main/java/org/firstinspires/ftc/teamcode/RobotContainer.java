@@ -61,7 +61,7 @@ public class RobotContainer {
         vision        = new VisionSubsystem(hardwareMap, telemetry);
         poseEstimator = new PoseEstimator(hardwareMap, telemetry, vision);
 
-        drive    = new DriveSubsystem(hardwareMap, telemetry);
+        drive    = new DriveSubsystem(poseEstimator, telemetry);   // 透過 Pedro Follower 開車
         intake   = new IntakeSubsystem(hardwareMap, telemetry);
         feeder   = new OrbitSubsystem(hardwareMap, telemetry);
         turret   = new TurretSubsystem(hardwareMap, telemetry);

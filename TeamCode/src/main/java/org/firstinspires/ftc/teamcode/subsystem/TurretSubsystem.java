@@ -7,6 +7,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.teamcode.Constants;
 import org.firstinspires.ftc.teamcode.shooting.AngleMath;
 
 /**
@@ -16,15 +17,8 @@ import org.firstinspires.ftc.teamcode.shooting.AngleMath;
 public class TurretSubsystem extends SubsystemBase {
 
     private final Telemetry telemetry;
-    private static final String MOTOR = "turretMotor";
-    private static final double TICKS_PER_REV = 1000;            // 砲台轉一整圈的 tick 數，要實測
-    private static final double TICKS_PER_RAD = TICKS_PER_REV / (2 * Math.PI);
-    private static final double MIN_RAD = Math.toRadians(-360);   // 限位，要實測
-    private static final double MAX_RAD = Math.toRadians(360);
-    private static final double KP = 1.0;                         // 先小，上機再調
-    private static final double KV = 0.0;                         // 前饋先關掉
-    private static final double MAX_POWER = 0.3;                  // 第一次上機的安全上限
-    private static final double TOLERANCE_RAD = Math.toRadians(2);
+    // 參數都在 Constants.Turret；這裡只放換算結果
+    private static final double TICKS_PER_RAD = Constants.Turret.TICKS_PER_REV / (2 * Math.PI);
 
     private final DcMotorEx motor;
     private double targetRad;
@@ -33,15 +27,15 @@ public class TurretSubsystem extends SubsystemBase {
 
     public TurretSubsystem(HardwareMap hardwareMap, Telemetry telemetry) {
         this.telemetry = telemetry;
-        motor = hardwareMap.get(DcMotorEx.class, MOTOR);
-        motor.setDirection(DcMotorSimple.Direction.FORWARD);
+        motor = hardwareMap.get(DcMotorEx.class, Constants.Turret.MOTOR);
+        motor.setDirection(Constants.Turret.DIRECTION);
         motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
     }
 
     public void setTargetRad(double rad, double feedforwardRadPerSec) {
-        targetRad = AngleMath.clamp(rad, MIN_RAD, MAX_RAD);   // 超出限位就停在邊界
+        targetRad = AngleMath.clamp(rad, Constants.Turret.MIN_RAD, Constants.Turret.MAX_RAD);   // 超出限位就停在邊界
         ffRadPerSec = feedforwardRadPerSec;
         enabled = true;
     }
@@ -50,10 +44,10 @@ public class TurretSubsystem extends SubsystemBase {
         return motor.getCurrentPosition() / TICKS_PER_RAD;
     }
     public boolean atTarget() {
-        return Math.abs(targetRad - getAngleRad()) <= TOLERANCE_RAD;
+        return Math.abs(targetRad - getAngleRad()) <= Constants.Turret.TOLERANCE_RAD;
     }
     public boolean isTargetReachable(double rad) {
-        return rad >= MIN_RAD && rad <= MAX_RAD;
+        return rad >= Constants.Turret.MIN_RAD && rad <= Constants.Turret.MAX_RAD;
     }
     public void stop() {
         enabled = false;
@@ -64,8 +58,8 @@ public class TurretSubsystem extends SubsystemBase {
         if (!enabled) return;
 
         double error = targetRad - getAngleRad();
-        double power = KP * error + KV * ffRadPerSec;
-        power = AngleMath.clamp(power, -MAX_POWER, MAX_POWER);
+        double power = Constants.Turret.KP * error + Constants.Turret.KV * ffRadPerSec;
+        power = AngleMath.clamp(power, -Constants.Turret.MAX_POWER, Constants.Turret.MAX_POWER);
         motor.setPower(power);
 
         telemetry.addData("turret deg", Math.toDegrees(getAngleRad()));

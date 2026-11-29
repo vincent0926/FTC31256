@@ -6,6 +6,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.teamcode.Constants;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
@@ -23,8 +24,8 @@ public class VisionSubsystem extends SubsystemBase implements PoseEstimator.Visi
 
     public VisionSubsystem(HardwareMap hardwareMap, Telemetry telemetry) {
         this.telemetry = telemetry;
-        limelight = hardwareMap.get(Limelight3A.class, "limelight-ftc");
-        limelight.pipelineSwitch(0);
+        limelight = hardwareMap.get(Limelight3A.class, Constants.Vision.LIMELIGHT);
+        limelight.pipelineSwitch(Constants.Vision.PIPELINE);
         limelight.start();
     }
 
@@ -75,7 +76,7 @@ public class VisionSubsystem extends SubsystemBase implements PoseEstimator.Visi
 
         if (result != null && result.isValid()
                 && result.getBotposeTagCount() > 0
-                && result.getStaleness() <= 100) {
+                && result.getStaleness() <= Constants.Vision.MAX_STALENESS_MS) {
             Pose3D botpose = result.getBotpose();
             long stamp = result.getControlHubTimeStampNanos();
             telemetry.addData("LL x (m)", botpose.getPosition().x);

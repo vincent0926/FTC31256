@@ -6,7 +6,7 @@ FTC 31256 隊 2026–2027 賽季（BIOBUZZ）的 TeamCode 專案，以 FTC SDK �
 
 ## 目前進度
 
-> 最後更新：2026-11-29（Turret、ShotSolver 完成）
+> 最後更新：2026-11-29（定位系統、Superstructure、Pedro 設定完成）
 
 ### 已完成
 - 完成 **分層架構重構**，程式依職責拆成 `subsystem`、`command`、`superstructure`、`localization`、`shooting`、`util`，並整理到共用的 `Constants.java`。
@@ -19,33 +19,35 @@ FTC 31256 隊 2026–2027 賽季（BIOBUZZ）的 TeamCode 專案，以 FTC SDK �
 - `TurretSubsystem`：砲塔閉迴路（P 控制加前饋）轉向，含角度限位與輸出功率上限（第一次上機的安全值）。
 - `ShotTable`（用 SolversLib `InterpLUT` 依距離內插仰角、轉速、飛行時間）、`AngleMath`、`ShotSolver`（移動中射擊的虛擬目標點迭代求解）已寫完。
 - `MecanumTeleOp`：Hub 改為手動 bulk caching，每圈清快取，並在 Telemetry 顯示 loop 時間。
+- 定位系統：`PoseHistory`（位置歷史，依影格時間取出當時位置）、`PoseCorrector`（以增益混合修正量）、`VisionGate`（過濾車速太快、tag 太少、距離太遠的量測）、`PoseEstimator`（全場唯一位置來源，融合 Pedro 里程計與 Limelight 修正）已寫完。
+- `pedro/Constants`：已建立 Follower（兩輪定位器、麥克納姆底盤、Foresight 演算法），底盤馬達與 IMU 只由 Pedro 管理；數值為暫定值，需跑 Tuner 調校。
+- `Superstructure`：AIMING 時依位置與速度呼叫 `ShotSolver`，同時指揮砲塔、仰角、飛輪，並提供 `readyToShoot()` 與依聯盟選球門。
+- 硬體名稱、方向與調校數值已整理進 `Constants.java`（Intake、Orbit、Flywheel、Hood、Turret、Vision、Field）。
 - 完成 SolversLib 遷移（原本使用 FTCLib），目前專案可正常編譯。
 - 完成設計文件與實作計畫，放在 `docs/superpowers/`：
   - 設計規格：`specs/2026-11-28-layered-architecture-design.md`
   - 實作計畫：`plans/2026-11-28-layered-architecture.md`
 
 ### 進行中
-- 將 Flywheel、Hood、Orbit 中寫死的硬體名稱與數值（如 `shooterMotor`、`hoodServo`、300 ms、28 ticks/圈）整理進 `Constants`。
-- 新寫的 Turret、Vision、ShotSolver 等都尚未上機驗證：馬達名稱、方向、砲塔每圈 tick 數與限位、Limelight 硬體名稱（`limelight-ftc`）與距離單位需在機器人上確認。
 - 新增 `FieldTransform`：把 Limelight（FTC 場地座標，原點在場地中心）轉成 Pedro 座標，並接進 Vision（目前輸出的仍是未轉換的座標）。
+- 確認里程計輪實際插在哪顆馬達的編碼器插槽（`pedro/Constants` 內暫填 `FLmotor`、`BRmotor`）。
 - 設定 Limelight（筆電端：team number、AprilTag pipeline、鏡頭位置、場地地圖）。
+- 全部程式尚未上機驗證：馬達名稱、方向、砲塔每圈 tick 數與限位、Limelight 硬體名稱（`limelight-ftc`）與距離單位、球門座標，都需在機器人上確認。
 
 ### 已建立骨架、尚待實作
 | 模組 | 說明 |
 |---|---|
-| `Superstructure` | 統一協調砲塔、仰角、飛輪的狀態機 |
-| `PoseEstimator` | 全場唯一的位置來源，融合 Pedro 里程計與視覺 |
-| `PoseHistory` / `PoseCorrector` / `VisionGate` | 位置歷史查詢（補償延遲）、修正量計算、AprilTag 量測過濾 |
-| `AimCommand` / `ShootCommand` | 瞄準與射擊指令（射擊以 Superstructure 就緒為條件才送球） |
+| `AimCommand` | 瞄準指令；放開時停飛輪的處理方式還沒決定 |
+| `LoopTimer` | 迴圈時間統計（avgMs、maxMs） |
 
 ## 未來計畫
 
 按順序進行，每一階段都能獨立上機測試：
 
-1. **上機驗證子系統**：Flywheel、Hood、Turret、Vision 逐一確認馬達名稱、方向與限位；完成 Vision 的座標系轉換與 `VisionGate` 過濾。
+1. **補完剩餘程式**：`AimCommand`、`LoopTimer`、`FieldTransform`，並把 Limelight 座標接進 Pedro 座標。
 2. **純邏輯類別加單元測試**：`ShotTable`、`AngleMath`、`ShotSolver`、`PoseHistory`、`PoseCorrector`、`VisionGate`，不依賴機器人即可用 JUnit 驗證。
-3. **定位系統**：設定 Pedro 的 localizer（兩輪里程計加 IMU），實作 `PoseEstimator`，再接上 AprilTag 修正。
-4. **Superstructure 整合**：串起瞄準、轉速、仰角，並加入「就緒」判斷。
+3. **上機驗證**：底盤與里程計輪（MecanumTuner、TwoWheelTuner）、Flywheel、Hood、Turret、Vision 逐一確認馬達名稱、方向與限位。
+4. **Superstructure 整合上機**：串起瞄準、轉速、仰角，確認「就緒」判斷正確。
 5. **移動中射擊上機調校**：量測不同距離的仰角、轉速與飛行時間，填入 `ShotTable`，逐步提高車速測試命中率。
 6. **自動階段（Autonomous）**：用 Pedro Pathing 路徑搭配自動射擊。
 7. **穩定性與備援**：相機斷線或看不到 AprilTag 時退回純里程計；Driver Station 加上 Telemetry 顯示射擊狀態。

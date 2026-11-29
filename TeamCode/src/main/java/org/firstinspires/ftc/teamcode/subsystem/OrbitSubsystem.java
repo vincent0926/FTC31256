@@ -15,15 +15,15 @@ public class OrbitSubsystem extends SubsystemBase {
     public OrbitSubsystem(HardwareMap hardwareMap, Telemetry telemetry) {
         this.telemetry = telemetry;
 
-        motor = new Motor(hardwareMap, Constants.Feeder.MOTOR);
-        motor.setInverted(Constants.Feeder.INVERTED);
+        motor = new Motor(hardwareMap, Constants.Orbit.MOTOR);
+        motor.setInverted(Constants.Orbit.INVERTED);
         motor.setRunMode(Motor.RunMode.RawPower);
         // 停止時煞住，避免球自己滑進飛輪
         motor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
     }
 
     public void in() {
-        motor.set(0.5);
+        motor.set(Constants.Orbit.FEED_POWER);
     }
 
     public void stop() {
