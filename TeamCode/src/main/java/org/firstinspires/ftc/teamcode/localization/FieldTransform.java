@@ -12,8 +12,8 @@ public final class FieldTransform {
         double sin = Math.sin(theta);
 
         // 旋轉公式：x' = x·cos − y·sin，y' = x·sin + y·cos
-        double x = ftc.x * cos - ftc.y * sin + 72;
-        double y = ftc.x * sin + ftc.y * cos + 72;
+        double x = ftc.x * cos - ftc.y * sin + Constants.Field.HALF_FIELD_IN;
+        double y = ftc.x * sin + ftc.y * cos + Constants.Field.HALF_FIELD_IN;
         double heading = AngleMath.normalize(ftc.heading + theta);
 
         return new Pose2d(x, y, heading);

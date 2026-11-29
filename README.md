@@ -8,7 +8,7 @@ FTC 31256 隊 2026–2027 賽季（BIOBUZZ）的 TeamCode 專案，以 FTC SDK �
 
 ## 目前進度
 
-> 最後更新：2026-11-29（自動路線第一版、FieldTransform、AimCommand 完成）
+> 最後更新：2026-11-29（FieldTransform 接上 Vision、自動接 TeleOp 位姿）
 
 ### 已完成
 - 完成 **分層架構重構**，程式依職責拆成 `subsystem`、`command`、`superstructure`、`localization`、`shooting`、`util`，並整理到共用的 `Constants.java`。
@@ -26,15 +26,16 @@ FTC 31256 隊 2026–2027 賽季（BIOBUZZ）的 TeamCode 專案，以 FTC SDK �
 - `Superstructure`：AIMING 時依位置與速度呼叫 `ShotSolver`，同時指揮砲塔、仰角、飛輪，並提供 `readyToShoot()` 與依聯盟選球門。
 - 硬體名稱、方向與調校數值已整理進 `Constants.java`（Intake、Orbit、Flywheel、Hood、Turret、Vision、Field）。
 - `AimCommand`：按住瞄準，驅動 Superstructure 進入 AIMING。
-- `FieldTransform`：把 Limelight（FTC 場地座標，原點在場地中心）轉成 Pedro 座標，旋轉角度由 `Constants.Field.FTC_TO_PEDRO_ROT_DEG` 設定（上機決定）。已寫完，尚未接進 `VisionSubsystem`。
-- 自動階段第一版：`AutoPaths`（由 Pedro Pathing Visualizer 匯出的 8 段路線，原檔 `docs/auto/my_path.pp.json`）、`FollowPathCommand`、`PathOnlyAuto`（只跑路線、不控制機構，用來先確認車子照路線走；視覺先關閉）。
+- `FieldTransform`：把 Limelight（FTC 場地座標，原點在場地中心）轉成 Pedro 座標，旋轉角度由 `Constants.Field.FTC_TO_PEDRO_ROT_DEG` 設定（上機決定）。已接進 `VisionSubsystem.pollLatest()`。
+- 自動階段第一版：`AutoPaths`（由 Pedro Pathing Visualizer 匯出的 8 段路線，原檔 `docs/auto/my_path.pp.json`）、`FollowPathCommand`、`PathOnlyAuto`（只跑路線、不控制機構，用來先確認車子照路線走；按 START 後才開始跑，每段路徑有逾時保護 `Constants.Auto.PATH_TIMEOUT_MS`，結束時會停車）。
+- `PoseStorage`：自動結束時的位置交給緊接著的 TeleOp 接手，TeleOp 不必從預設起點重新開始。
 - 完成 SolversLib 遷移（原本使用 FTCLib）。
 - 完成設計文件與實作計畫，放在 `docs/superpowers/`：
   - 設計規格：`specs/2026-11-28-layered-architecture-design.md`
   - 實作計畫：`plans/2026-11-28-layered-architecture.md`
 
 ### 進行中
-- 把 `FieldTransform` 接進 `VisionSubsystem.pollLatest()`（目前輸出的仍是未轉換的座標），並上機決定旋轉角度（0／90／180／270）。
+- Limelight 在 Driver Hub 設定好之前，`RobotContainer` 暫時不建立 `VisionSubsystem`（`vision = null`，否則 INIT 會找不到硬體而當掉）；設定好後要改回 `new VisionSubsystem(...)`，並上機決定 `FieldTransform` 的旋轉角度（0／90／180／270）。
 - 跑 `ForesightTuner` 等調校：`PathOnlyAuto` 的路線在 Foresight 暫定值下可能不準或會晃。
 - 確認里程計輪實際插在哪顆馬達的編碼器插槽（`pedro/Constants` 內暫填 `FLmotor`、`BRmotor`）。
 - 設定 Limelight（筆電端：team number、AprilTag pipeline、鏡頭位置、場地地圖）。
@@ -49,7 +50,7 @@ FTC 31256 隊 2026–2027 賽季（BIOBUZZ）的 TeamCode 專案，以 FTC SDK �
 
 按順序進行，每一階段都能獨立上機測試：
 
-1. **補完剩餘程式**：`LoopTimer`，並把 `FieldTransform` 接進 `VisionSubsystem`。
+1. **補完剩餘程式**：`LoopTimer`；Limelight 設定好後啟用 `VisionSubsystem`。
 2. **純邏輯類別加單元測試**：`ShotTable`、`AngleMath`、`ShotSolver`、`PoseHistory`、`PoseCorrector`、`VisionGate`，不依賴機器人即可用 JUnit 驗證。
 3. **上機驗證**：底盤與里程計輪（MecanumTuner、TwoWheelTuner）、Flywheel、Hood、Turret、Vision 逐一確認馬達名稱、方向與限位。
 4. **Superstructure 整合上機**：串起瞄準、轉速、仰角，確認「就緒」判斷正確。

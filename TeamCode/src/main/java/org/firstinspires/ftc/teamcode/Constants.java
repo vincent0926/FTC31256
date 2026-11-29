@@ -127,5 +127,14 @@ public final class Constants {
 
         /** FTC 座標轉 Pedro 座標要轉的角度，只可能是 0／90／180／270，需上機用位移方向決定 */
         public static final double FTC_TO_PEDRO_ROT_DEG = 0;
+
+        /** 半個場地長（英吋）：FTC 原點在場地中央，Pedro 原點在角落，兩者差這麼多 */
+        public static final double HALF_FIELD_IN = 72;
+    }
+
+    /** 自動路線 */
+    public static final class Auto {
+        /** 每段路徑最多跑多久（毫秒），超過就強制結束、換下一段，避免卡在終點附近一直晃。需依路線長度實測 */
+        public static final long PATH_TIMEOUT_MS = 5000;
     }
 }

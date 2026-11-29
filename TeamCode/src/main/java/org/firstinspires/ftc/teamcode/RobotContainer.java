@@ -10,7 +10,9 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.command.AimCommand;
 import org.firstinspires.ftc.teamcode.command.DriveCommand;
 import org.firstinspires.ftc.teamcode.command.ShootCommand;
+import org.firstinspires.ftc.teamcode.localization.Pose2d;
 import org.firstinspires.ftc.teamcode.localization.PoseEstimator;
+import org.firstinspires.ftc.teamcode.localization.PoseStorage;
 import org.firstinspires.ftc.teamcode.shooting.ShotSolver;
 import org.firstinspires.ftc.teamcode.shooting.ShotTable;
 import org.firstinspires.ftc.teamcode.subsystem.DriveSubsystem;
@@ -56,20 +58,31 @@ public class RobotContainer {
     private final GamepadEx driver;
     private final GamepadEx operator;
 
-    /** TeleOp 用：綁定搖桿預設指令與按鍵 */
+    /** TeleOp 用：綁定搖桿預設指令與按鍵，並接手自動結束的位姿（PoseStorage） */
     public RobotContainer(HardwareMap hardwareMap, Telemetry telemetry,
                           Gamepad gamepad1, Gamepad gamepad2) {
         this(hardwareMap, telemetry, gamepad1, gamepad2, true);
     }
 
     /**
-     * @param bindControls false = 自動路線用：不綁搖桿預設指令、不綁按鍵，
+     * @param bindControls true = TeleOp：綁搖桿與按鍵，並從 PoseStorage 接手自動結束的位姿。
+     *                     false = 自動路線用：不綁搖桿預設指令、不綁按鍵，
      *                     底盤只聽 FollowPathCommand，避免手把誤觸或 manual(0,0,0) 蓋掉路徑
      */
     public RobotContainer(HardwareMap hardwareMap, Telemetry telemetry,
                           Gamepad gamepad1, Gamepad gamepad2, boolean bindControls) {
-        vision       = new VisionSubsystem(hardwareMap, telemetry);
+        // Limelight 還沒在 Driver Hub 設定，先不建（hardwareMap.get 找不到會在 INIT 當掉）。
+        // PoseEstimator、PathOnlyAuto 都能處理 null。設定好之後改回：
+        // vision = new VisionSubsystem(hardwareMap, telemetry);
+        vision       = null;
         poseEstimator = new PoseEstimator(hardwareMap, telemetry, vision);
+
+        // TeleOp 緊接在自動之後：接手自動結束的位姿（取一次就清空）。
+        // 要在建 DriveSubsystem 之前設，駕駛的「前方」才會是 TeleOp 開始時的車頭方向
+        if (bindControls) {
+            Pose2d handoff = PoseStorage.take();
+            if (handoff != null) poseEstimator.setPose(handoff);
+        }
 
         drive    = new DriveSubsystem(poseEstimator, telemetry);   // 透過 Pedro Follower 開車
         intake   = new IntakeSubsystem(hardwareMap, telemetry);

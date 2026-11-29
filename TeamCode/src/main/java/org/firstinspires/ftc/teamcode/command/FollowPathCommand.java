@@ -43,7 +43,8 @@ public class FollowPathCommand extends CommandBase {
     @Override
     public void end(boolean interrupted) {
         // 正常走完：不動它，Pedro 會守住終點（HOLD），射擊時車子不會被撞歪
-        // 被中斷（例如 OpMode 停止）：停車
+        // 被中斷（例如 withTimeout 逾時、被別的指令搶走 drive）：停車
+        // 注意：OpMode 停止時 scheduler.reset() 不會呼叫這裡，停車要寫在 OpMode 的 end()
         Follower follower = poseEstimator.getFollower();
         if (interrupted && follower != null) follower.stop();
     }
