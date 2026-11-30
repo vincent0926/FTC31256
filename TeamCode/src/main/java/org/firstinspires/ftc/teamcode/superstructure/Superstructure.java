@@ -85,6 +85,8 @@ public class Superstructure extends SubsystemBase {
         double goalX = (alliance == Alliance.RED) ? Constants.Field.RED_GOAL_X : Constants.Field.BLUE_GOAL_X;
         double goalY = (alliance == Alliance.RED) ? Constants.Field.RED_GOAL_Y : Constants.Field.BLUE_GOAL_Y;
 
+        // 每圈都重算一次：車子在動、位姿在變，瞄準點要跟著更新（這就是邊走邊射的關鍵）。
+        // 位姿和速度都來自 PoseEstimator（Pedro 里程計＋視覺修正），而且是場地座標，跟球門座標同一套
         ShotSolution s = solver.solve(
                 poseEstimator.getPose(),
                 poseEstimator.getVxInPerSec(),
@@ -92,6 +94,8 @@ public class Superstructure extends SubsystemBase {
                 poseEstimator.getOmegaRadPerSec(),
                 goalX, goalY);
 
+        // 先記下「夾限之前」的角度能不能到；setTargetRad 會把超出的角度夾在邊界，
+        // 夾過之後砲台看起來「到位」了，但其實沒對準，所以要另外記，readyToShoot 才不會誤放行
         targetReachable = turret.isTargetReachable(s.turretAngleRad);
         turret.setTargetRad(s.turretAngleRad, s.turretFeedforwardRadPerSec);
         hood.setAngleDeg(s.hoodDeg);

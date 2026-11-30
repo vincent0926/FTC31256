@@ -8,6 +8,7 @@ import com.seattlesolvers.solverslib.gamepad.GamepadEx;
 import com.seattlesolvers.solverslib.gamepad.GamepadKeys;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.command.AimCommand;
+import org.firstinspires.ftc.teamcode.command.ArmCommand;
 import org.firstinspires.ftc.teamcode.command.DriveCommand;
 import org.firstinspires.ftc.teamcode.command.ShootCommand;
 import org.firstinspires.ftc.teamcode.localization.Pose2d;
@@ -15,6 +16,7 @@ import org.firstinspires.ftc.teamcode.localization.PoseEstimator;
 import org.firstinspires.ftc.teamcode.localization.PoseStorage;
 import org.firstinspires.ftc.teamcode.shooting.ShotSolver;
 import org.firstinspires.ftc.teamcode.shooting.ShotTable;
+import org.firstinspires.ftc.teamcode.subsystem.ArmSubsystem;
 import org.firstinspires.ftc.teamcode.subsystem.DriveSubsystem;
 import org.firstinspires.ftc.teamcode.subsystem.OrbitSubsystem;
 import org.firstinspires.ftc.teamcode.subsystem.FlywheelSubsystem;
@@ -54,7 +56,7 @@ public class RobotContainer {
     public final HoodSubsystem hood;
     public final FlywheelSubsystem flywheel;
     public final Superstructure superstructure;
-
+    public final ArmSubsystem arm;
     private final GamepadEx driver;
     private final GamepadEx operator;
 
@@ -90,6 +92,7 @@ public class RobotContainer {
         turret   = new TurretSubsystem(hardwareMap, telemetry);
         hood     = new HoodSubsystem(hardwareMap, telemetry);
         flywheel = new FlywheelSubsystem(hardwareMap, telemetry);
+        arm = new ArmSubsystem(hardwareMap, telemetry);
 
         ShotTable table = new ShotTable(
                 Constants.Shooter.TABLE_DIST_IN,
@@ -132,6 +135,11 @@ public class RobotContainer {
 
         driver.getGamepadButton(GamepadKeys.Button.B)
               .whenHeld(new StartEndCommand(intake::out, intake::stop, intake));
+
+        driver.getGamepadButton(GamepadKeys.Button.Y)
+                .whenPressed(new ArmCommand(arm, 90));
+        driver.getGamepadButton(GamepadKeys.Button.X)
+                .whenPressed(new ArmCommand(arm, 0));
 
         // ---- 操作手 ----
         operator.getGamepadButton(GamepadKeys.Button.Y)

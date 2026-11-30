@@ -13,6 +13,25 @@ import org.firstinspires.ftc.teamcode.shooting.AngleMath;
  * 全機器人唯一的位姿來源：Pedro 里程計 ＋ AprilTag 修正。
  * 其他程式讀位姿只透過這個類別；只有 DriveSubsystem（manual）和自動路線（follow）會用 getFollower() 下指令。
  *
+ * ── 為什麼要融合兩種來源 ──
+ *  - 里程計（Pedro 兩輪＋IMU）：每圈都有、很平滑、沒延遲，但輪子打滑、撞到東西的誤差會一直累積，越開越歪
+ *  - 視覺（Limelight AprilTag）：誤差不會累積，但有延遲（約幾十毫秒）、有雜訊、看不到 tag 時就沒有
+ *  兩個互補：平常用里程計，看到 tag 時用視覺把累積的誤差慢慢拉回來。
+ *
+ * ── 延遲補償（最容易搞錯的地方）──
+ *   時間 →   t拍照 ─────────── 延遲 ─────────── t現在
+ *   車子：    在 A 點 ──────── 繼續開 ────────→ 在 B 點
+ *   視覺說：「t拍照 時你在 A'」（照片是那時拍的）
+ *
+ *   錯誤做法：拿 A' 跟現在的 B 比 → 會把延遲期間「真的有開過去的距離」誤當成誤差，車子越快錯越多
+ *   正確做法：從 PoseHistory 找回 t拍照 時里程計以為的位置 A，偏差 = A' − A；
+ *            這個偏差在延遲期間不會變，直接加到 B 上（PoseCorrector.correct）
+ *
+ * ── 為什麼不直接採用視覺的值 ──
+ * 單筆視覺量測有雜訊，直接設進去位置會一跳一跳，砲台跟著抖。
+ * 所以每次只修正偏差的一部分（POSITION_GAIN 0.2 = 修 20%），多筆量測下來平均掉雜訊。
+ * 航向的增益更低（HEADING_GAIN）：IMU 的航向本來就很準，視覺算出來的航向反而比較吵。
+ *
  * 規則：
  *  - follower 只在這裡的 periodic() 更新一次
  *  - 視覺量測要用「影格時間」從 PoseHistory 取出當時位姿，算修正量，再加到目前位姿
@@ -142,6 +161,8 @@ public class PoseEstimator extends SubsystemBase {
                 AngleMath.angleDiff(corrected.heading, pose.heading));
 
         pose = corrected;
+        // 修正後的位姿要寫回 Pedro：不寫的話，下一圈 follower.pose() 又是沒修正的值，修正就白做了；
+        // 跟路徑時 Pedro 也要用修正後的位置，路線才會準
         if (follower != null) {
             follower.setPose(toPedro(corrected));
         }

@@ -23,6 +23,21 @@ public final class Constants {
         public static final double SLOW_SCALE = 0.5;
     }
 
+    public  static final class Arm {
+        public static final String ArmServo = "ArmServo";
+        public static final Servo.Direction DIRECTION = Servo.Direction.REVERSE;
+
+        /** 伺服全行程對應的角度：position 0～1 對應 0～RANGE_DEG */
+        public static final double RANGE_DEG = 90;
+        public static final double MIN_DEG   = 0;     // 需實測，避免伺服頂到機構
+        public static final double MAX_DEG   = 90;   // 需實測
+        public static final double START_DEG = 0;     // 開機位置
+
+        /** 目標角度變動超過這個值（度）才重送指令、重新計時 */
+        public static final double CHANGE_THRESHOLD_DEG = 0.5;
+        /** 送出指令後等這麼久（毫秒）視為到位 */
+        public static final long SETTLE_MS = 300;
+    }
     public static final class Intake {
         public static final String MOTOR = "intakeMotor";
         public static final boolean INVERTED = true;
