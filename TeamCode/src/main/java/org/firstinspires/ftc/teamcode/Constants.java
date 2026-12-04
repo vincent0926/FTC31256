@@ -90,8 +90,8 @@ public final class Constants {
         public static final double TICKS_PER_REV = 1000;
 
         /** 限位，0 = 砲台朝向車頭。需實測；沒有滑環的話先縮小到 ±90° */
-        public static final double MIN_RAD = Math.toRadians(-360);
-        public static final double MAX_RAD = Math.toRadians(360);
+        public static final double MIN_RAD = Math.toRadians(-90);
+        public static final double MAX_RAD = Math.toRadians(90);
         public static final double TOLERANCE_RAD = Math.toRadians(2);
 
         public static final double KP = 1.0;         // 先小，上機再調

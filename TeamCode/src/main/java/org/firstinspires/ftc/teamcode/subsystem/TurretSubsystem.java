@@ -25,10 +25,13 @@ import org.firstinspires.ftc.teamcode.shooting.AngleMath;
  *  - 不用 RUN_TO_POSITION：SDK 內建的位置模式不能加前饋，所以自己寫
  *  - ⚠ 第一次上機先確認方向：方向反了，P 控制會越推越遠，一路全力轉到底
  *
- * ── 限位與 ±180° ──
- * 目標超出 MIN_RAD～MAX_RAD 時只夾在邊界，不會穿越（避免扯斷線材）；Superstructure 用 isTargetReachable() 擋射擊。
- * 注意：ShotSolver 給的角度在 (−180°, 180°]。球門剛好在車子正後方時，目標會在 +179° 和 −179° 之間跳，
- * 砲台會整整轉將近一圈去追。限位若大於 ±180°，可以改成「選離目前角度最近的等效角」（目標 ± 2π）來避免，目前還沒做。
+ * ── 限位與等效角（選最近路徑）──
+ * 同一個方向可以寫成很多個角度（rad、rad ± 2π、rad ± 4π…）。setTargetRad 會把它們全列出來，
+ * 只留在 MIN_RAD～MAX_RAD 內的，再選「離目前砲台角度最近」的那一個。
+ *  - 例：砲台在 350°，目標 370° → 等效角 10° 在限位內且更近，所以砲台會往回轉，不會繼續往 370° 去
+ *  - 球門在正後方時，目標在 +179° 和 −179° 之間跳，砲台會選近的那邊，不會整圈追過去
+ *  - 限位永遠不會被穿越（避免扯斷線材）；限位寬度小於一圈時，有些方向會根本沒有等效角在範圍內
+ * 完全沒有等效角在限位內時，才退回「夾在邊界」，isTargetReachable() 會回傳 false，Superstructure 靠它擋射擊。
  */
 public class TurretSubsystem extends SubsystemBase {
 
@@ -50,10 +53,46 @@ public class TurretSubsystem extends SubsystemBase {
         motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
     }
 
+    /**
+     * 在限位內找 rad 的所有等效角（rad + k×2π），回傳離目前砲台角度最近的那個；
+     * 限位內完全沒有等效角就回傳 NaN。
+     */
+    private double resolveEquivalent(double rad) {
+        double twoPi = 2 * Math.PI;
+        int kLow = (int) Math.ceil((Constants.Turret.MIN_RAD - rad) / twoPi);
+        int kHigh = (int) Math.floor((Constants.Turret.MAX_RAD - rad) / twoPi);
+        double current = getAngleRad();
+        double best = Double.NaN;
+        double bestDist = Double.MAX_VALUE;
+        for (int k = kLow; k <= kHigh; k++) {
+            double candidate = rad + k * twoPi;
+            double dist = Math.abs(candidate - current);
+            if (dist < bestDist) {
+                bestDist = dist;
+                best = candidate;
+            }
+        }
+        return best;
+    }
+
     public void setTargetRad(double rad, double feedforwardRadPerSec) {
-        targetRad = AngleMath.clamp(rad, Constants.Turret.MIN_RAD, Constants.Turret.MAX_RAD);   // 超出限位就停在邊界
+        double resolved = resolveEquivalent(rad);
+        if (Double.isNaN(resolved)) {
+            // 沒有任何等效角在限位內：停在邊界
+            resolved = AngleMath.clamp(rad, Constants.Turret.MIN_RAD, Constants.Turret.MAX_RAD);
+        }
+        targetRad = resolved;
         ffRadPerSec = feedforwardRadPerSec;
         enabled = true;
+    }
+
+    /** 原始編碼器 tick（校正 TICKS_PER_REV 用：手轉砲台一圈看這個數字增加多少） */
+    public int getRawTicks() {
+        return motor.getCurrentPosition();
+    }
+
+    public double getTargetRad() {
+        return targetRad;
     }
 
     public double getAngleRad() {
@@ -63,7 +102,7 @@ public class TurretSubsystem extends SubsystemBase {
         return Math.abs(targetRad - getAngleRad()) <= Constants.Turret.TOLERANCE_RAD;
     }
     public boolean isTargetReachable(double rad) {
-        return rad >= Constants.Turret.MIN_RAD && rad <= Constants.Turret.MAX_RAD;
+        return !Double.isNaN(resolveEquivalent(rad));   // 任何一個等效角在限位內就算到得了
     }
     public void stop() {
         enabled = false;
